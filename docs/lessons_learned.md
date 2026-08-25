@@ -1,6 +1,6 @@
 # Lessons Learned — The Multi-Agent Debugging Journey
 
-This is an honest account of the real engineering process behind the multi-agent capstone, kept because the debugging process is at least as instructive as the final result — and because a project that only shows the polished end state hides the actual skill involved in getting there.
+This is an honest account of the real engineering process behind the multi-agent mission, kept because the debugging process is at least as instructive as the final result — and because a project that only shows the polished end state hides the actual skill involved in getting there.
 
 ## 1. The livelock: reactive replanning's fatal flaw
 

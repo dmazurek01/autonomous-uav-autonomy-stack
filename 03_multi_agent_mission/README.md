@@ -1,4 +1,4 @@
-# Track 3 — Multi-Agent
+# Track 3 — Multi-Agent mission
 
 Three fixed-wing aircraft — one lead and two "hunters" — launch together in real formation, fly a short joint leg with a physics-based energy-saving objective active, then diverge to independent targets. The entire mission is solved **once**, before any simulation or visualization begins.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ROS 2 / RViz2 visualization for the capstone mission.
+"""ROS 2 / RViz2 visualization for the multi-agent mission.
 
 This file is the ONLY ROS-dependent file in this track - mission.py,
 swarm_optimizer.py, and moving_obstacles.py are pure Python + CasADi and
@@ -71,9 +71,9 @@ def densify_trajectory(traj, controls, total_time, substeps=6):
     return dense
 
 
-class CapstoneMissionNode(Node):
+class MultiAgentMissionNode(Node):
     def __init__(self):
-        super().__init__('capstone_mission_node')
+        super().__init__('mission_mission_node')
 
         qos = QoSProfile(
             reliability=ReliabilityPolicy.RELIABLE,
@@ -254,7 +254,7 @@ class CapstoneMissionNode(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-    node = CapstoneMissionNode()
+    node = MultiAgentMissionNode()
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
