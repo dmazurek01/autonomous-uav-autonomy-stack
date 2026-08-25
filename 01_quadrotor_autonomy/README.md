@@ -1,21 +1,21 @@
 # Track 1 — Quadrotor Autonomy
 
-A quadrotor is holonomic — it can hover and move in any direction — which makes it the right starting point for state estimation and control theory before adding the harder kinematic constraints of a fixed-wing aircraft (see Track 2).
+I started with the quadrotor because it's holonomic — it can hover and move in any direction — which made it a simpler place to focus on state estimation and control theory before dealing with the extra kinematic constraints of a fixed-wing aircraft (that's Track 2).
 
-## Files
+## What's in here
 
-| File | Demonstrates |
+| File | What I built |
 |---|---|
-| `offboard_control_node.py` | PX4 offboard control, quintic (minimum-jerk) trajectory following with velocity feedforward |
-| `waypoint_publisher_node.py` | Mission waypoint definition + RViz markers |
-| `kalman_filter_node.py` | Linear (constant-velocity) Kalman Filter, validated against synthetically-noised ground truth |
-| `ekf_node.py` | Extended Kalman Filter with the CTRV (Constant Turn Rate and Velocity) nonlinear motion model |
-| `lqr_controller_node.py` | LQR outer-loop position control, replacing PX4's own position controller with a derived control law |
-| `rrt_star_planner_node.py` | 3D RRT* motion planning with sphere/box obstacles and required pass-through "gates" |
+| `offboard_control_node.py` | PX4 offboard control with quintic (minimum-jerk) trajectory following, including velocity feedforward |
+| `waypoint_publisher_node.py` | Mission waypoint definitions plus RViz markers |
+| `kalman_filter_node.py` | A linear (constant-velocity) Kalman Filter, tested against synthetically noised ground truth |
+| `ekf_node.py` | An Extended Kalman Filter using the CTRV (Constant Turn Rate and Velocity) motion model |
+| `lqr_controller_node.py` | An LQR outer-loop position controller, replacing PX4's own position control with a control law I derived myself |
+| `rrt_star_planner_node.py` | 3D RRT\* motion planning with sphere/box obstacles and required pass-through "gates" |
 
 ## Setup
 
-Requires PX4 SITL, Gazebo, and ROS 2 (Jazzy) with `px4_msgs` built. Each file above is a ROS 2 node — place it inside an `ament_python` package (e.g. `ros2 pkg create <name> --build-type ament_python --dependencies rclpy px4_msgs std_msgs nav_msgs geometry_msgs visualization_msgs`), register its `main` function as a console script entry point in `setup.py`, then:
+You'll need PX4 SITL, Gazebo, and ROS 2 (Jazzy) with `px4_msgs` built. Each file here is a ROS 2 node — drop it into an `ament_python` package (something like `ros2 pkg create <name> --build-type ament_python --dependencies rclpy px4_msgs std_msgs nav_msgs geometry_msgs visualization_msgs`), register its `main` function in `setup.py`, then:
 
 ```bash
 colcon build --packages-select <package_name>
@@ -23,10 +23,10 @@ source install/setup.bash
 ros2 run <package_name> <node_name>
 ```
 
-## A real, honest finding worth highlighting
+## A finding I didn't expect
 
-Validating the EKF against the simpler linear Kalman Filter surfaced a genuine, documented limitation: **CTRV tracks turns better, but performs *worse* than the simple linear filter near hover.** As velocity approaches zero, nearly every term in the CTRV Jacobian involving heading is scaled by velocity — position measurements stop constraining heading at all, and the heading estimate can drift freely. This is a known, real property of CTRV-style models (designed for vehicles that are almost always moving, like cars), not a bug in this implementation — and diagnosing it is a legitimate piece of applied estimation-theory reasoning, not just "the filter worked."
+When I compared the EKF against my simpler linear Kalman Filter, I found something worth mentioning: CTRV tracks turns better since it explicitly models heading and turn rate, but it actually performs worse than the plain linear filter near hover. As velocity gets close to zero, nearly every term in the CTRV Jacobian that involves heading gets scaled by velocity, so position measurements basically stop constraining heading at all and the heading estimate can drift on its own. This turns out to be a known limitation of CTRV-style models, which are built for things that are almost always moving, like cars — not something wrong with my implementation, just a real tradeoff in choosing that model.
 
-## Architecture note: outer-loop vs. full replacement
+## A note on the LQR controller
 
-"Replacing PX4's controller" has two very different meanings. Full replacement (computing raw motor thrust, bypassing PX4's attitude/rate controllers entirely) requires modeling complete 6-DOF rigid-body dynamics and motor mixing — a multi-week project even for professionals. `lqr_controller_node.py` implements the **outer-loop** replacement instead: it computes the actual position/velocity control decision, while PX4's own inner-loop attitude/rate controllers still handle physical actuation. This is the standard, real architecture used in actual drone research — PX4's offboard mode with acceleration setpoints exists specifically to support it.
+"Replacing PX4's controller" can mean two very different things. Fully replacing it — computing raw motor thrust and skipping PX4's attitude/rate controllers — means modeling complete 6-DOF rigid-body dynamics and motor mixing, which is its own multi-week project. What I actually built is an outer-loop replacement: I compute the position/velocity control decision myself, and PX4's inner-loop attitude/rate controllers still handle the physical actuation. This is the standard way outer-loop autonomy work is actually done — PX4's offboard mode with acceleration setpoints exists specifically for this.

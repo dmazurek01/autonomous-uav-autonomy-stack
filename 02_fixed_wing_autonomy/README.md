@@ -1,32 +1,29 @@
 # Track 2 — Fixed-Wing Autonomy
 
-A fixed-wing aircraft cannot hover, must maintain a minimum airspeed, and has a hard minimum turning radius — genuinely different constraints from the quadrotor in Track 1, requiring different planning and control approaches entirely.
+A fixed-wing aircraft can't hover, has to stay above a minimum airspeed, and can only turn as tightly as its physics allow. That's a genuinely different planning problem from the quadrotor in Track 1, so I approached it with different tools.
 
-## Files, in the order this track was actually built
+## What's in here, in the order I actually built it
 
-| File | Demonstrates | Requires ROS 2? |
+| File | What I built | Needs ROS 2? |
 |---|---|---|
-| `dubins_path.py` | Provably shortest path between two poses for a constant-turning-radius vehicle (Dubins, 1957) — all 6 path primitives | No |
-| `dubins_rrt_star_node.py` | Dubins-RRT\*: every nearest-neighbor/steering/rewiring decision uses the exact Dubins path length, not a Euclidean approximation | Yes |
-| `aircraft_dynamics.py` | Point-mass fixed-wing dynamics grounded in real aerodynamics (Reynolds number, drag polar, accelerated-stall speed) | No |
-| `kinodynamic_rrt_node.py` | RRT with control-primitive sampling over the full aircraft state (position, heading, AND speed together) | Yes |
-| `trajectory_optimizer.py` | Direct-collocation time-optimal trajectory optimization (CasADi + IPOPT) — the core algorithmic result of this track | No |
-| `trajectory_opt_node.py` | Multi-gate mission using the optimizer, with speed-colored path visualization | Yes |
+| `dubins_path.py` | The provably shortest path between two poses for a constant-turning-radius vehicle (Dubins, 1957) — all 6 path types | No |
+| `dubins_rrt_star_node.py` | Dubins-RRT\*: every nearest-neighbor, steering, and rewiring decision uses the exact Dubins path length, not a Euclidean shortcut | Yes |
+| `aircraft_dynamics.py` | Point-mass fixed-wing dynamics built on real aerodynamics — Reynolds number, drag polar, accelerated-stall speed | No |
+| `kinodynamic_rrt_node.py` | RRT with control-primitive sampling over the full aircraft state (position, heading, and speed together) | Yes |
+| `trajectory_optimizer.py` | Direct-collocation time-optimal trajectory optimization using CasADi + IPOPT — this is the core result of this track | No |
+| `trajectory_opt_node.py` | A multi-gate mission using the optimizer, with a speed-colored path in RViz | Yes |
 
-Every non-ROS file above can be run and verified standalone — `dubins_path.py` and `trajectory_optimizer.py` both include real, runnable self-tests at the bottom (`python3 dubins_path.py` / `python3 trajectory_optimizer.py`).
+Everything that doesn't need ROS can be run and checked on its own — `dubins_path.py` and `trajectory_optimizer.py` both have self-tests you can run directly (`python3 dubins_path.py` / `python3 trajectory_optimizer.py`).
 
-## An important, honest distinction
+## A distinction I try to be precise about
 
-**Dubins-RRT\* is genuinely RRT\*** — it has a closed-form exact solution for connecting any two poses, so true optimal rewiring is possible. **Kinodynamic RRT is NOT RRT\*** — true optimal rewiring requires solving a two-point boundary value problem that has no closed form for this richer dynamics model (variable speed, bank, and climb together). This is a real, standard tradeoff in motion planning research, and stating it precisely is more accurate — and more impressive — than overclaiming.
+**Dubins-RRT\* is real RRT\*** — there's a closed-form exact solution for connecting any two poses, so true optimal rewiring works. **Kinodynamic RRT is not RRT\*** — true optimal rewiring needs solving a two-point boundary value problem that doesn't have a closed form for this richer dynamics model (variable speed, bank, and climb all together). This is a standard tradeoff in motion planning, and I'd rather state it clearly than imply the kinodynamic planner does something it doesn't.
 
-## The trajectory optimizer: a debugging story worth reading
+## The trajectory optimizer: how I actually got it working
 
-`trajectory_optimizer.py`'s module docstring documents a real, multi-step debugging process: a multi-gate course repeatedly failed on one specific segment requiring a large heading change combined with an altitude climb. Ruled out with real evidence before the actual cause was found:
-- Obstacles (measured 15-70m of real clearance)
-- An assumed intermediate-gate heading (proven wrong by directly comparing the solver's actual arrival heading against what was assumed)
-- Naive waypoint splitting (didn't reduce the real difficulty)
+The module docstring in `trajectory_optimizer.py` walks through a debugging process I went through: a multi-gate course kept failing on one specific segment that needed a big heading change combined with a climb. I ruled out a few things first — obstacles (checked, plenty of clearance), an assumed heading at the previous gate (checked, the solver's real arrival heading was way off from what I'd guessed), and just splitting the waypoint in half (didn't actually make the turn any easier).
 
-**The actual cause**: the initial guess used straight-line position interpolation paired with a *separately* interpolated heading — physically inconsistent for any large turn, since position and heading are linked by the real dynamics (`ẋ = v·cos(θ)`). The fix (`_simulate_guess`) forward-simulates one physically-consistent guess instead. Verified: the exact 4-segment course that once failed now solves completely, with **zero automatic splits needed on any segment**.
+What was actually going on: my initial guess for the solver interpolated position in a straight line, but interpolated heading separately — which is a fine approximation for a small turn, but badly inconsistent with the real dynamics for a large one, since position and heading are linked (`ẋ = v·cos(θ)`). Once I fixed the guess to forward-simulate a single physically consistent path instead, the exact course that used to fail solved cleanly, every time, with zero automatic splits needed.
 
 ## Setup
 

@@ -1,44 +1,44 @@
-# Track 3 — Multi-Agent mission
+# Track 3 — Multi-Agent Mission
 
-Three fixed-wing aircraft — one lead and two "hunters" — launch together in real formation, fly a short joint leg with a physics-based energy-saving objective active, then diverge to independent targets. The entire mission is solved **once**, before any simulation or visualization begins.
+Three fixed-wing aircraft — one lead and two "hunters" — launch together in formation, fly a short joint leg with an energy-saving objective active, then split off to their own individual targets. The whole mission is solved once, before any simulation or visualization starts.
 
-## Files
+## What's in here
 
-| File | Purpose | Requires ROS 2? |
+| File | Purpose | Needs ROS 2? |
 |---|---|---|
-| `swarm_optimizer.py` | Two multi-vehicle solver variants (shared-time and independent-time), direct collocation via CasADi/IPOPT | No |
-| `moving_obstacles.py` | Time-varying obstacle representation for a free-final-time optimization | No |
-| `mission.py` | The two-phase mission logic (formation leg + diverging leg), stitching, and loiter behavior | No |
-| `ros2_visualization_node.py` | RViz2 playback of the solved mission | Yes |
-| `tests/test_mission_mocked.py` | Fast, deterministic validation of the mission logic against a fake solver | No |
+| `swarm_optimizer.py` | Two multi-vehicle solver variants (shared time grid, and independent time per vehicle) using direct collocation via CasADi/IPOPT | No |
+| `moving_obstacles.py` | A time-varying obstacle representation for a free-final-time optimization | No |
+| `mission.py` | The two-phase mission logic — the formation leg, the diverging leg, and stitching them together | No |
+| `ros2_visualization_node.py` | Plays back the solved mission in RViz | Yes |
+| `tests/test_mission_mocked.py` | Fast tests of the mission logic against a fake solver, so I can check the logic without waiting on a real optimization | No |
 
-Everything except the visualization node is pure Python + CasADi and can be run, read, and tested with no ROS installation at all — this was a deliberate choice, since it means the actual algorithmic content (the part that matters for evaluating the work) doesn't require standing up a full robotics stack to inspect.
+Everything except the visualization node is plain Python and CasADi, so it can be run and read without a ROS install — that was a deliberate choice, since the algorithm itself is the part worth looking at closely.
 
-## Run the tests (no ROS, no IPOPT required)
+## Running the tests (no ROS, no IPOPT needed)
 
 ```bash
 pip install casadi
 python3 tests/test_mission_mocked.py
 ```
 
-## Run the real solve + RViz visualization
+## Running the real thing
 
-Requires ROS 2 (Jazzy) and RViz2. Place these files inside a ROS 2 package (or adapt the imports to your package structure), then:
+You'll need ROS 2 (Jazzy) and RViz2. Put these files in a ROS 2 package (or adjust the imports to match your own package layout), then:
 
 ```bash
 python3 ros2_visualization_node.py
 ```
 
-The console will log Phase A solving, the isolated energy comparison, and Phase B solving, in order — expect roughly 20–40 seconds total for a full solve.
+The console logs Phase A solving, then a small isolated energy comparison, then Phase B — expect somewhere around 20-40 seconds total.
 
-## The architectural lesson this track is really about
+## Why this replaced an earlier, reactive design
 
-An earlier version of this mission used a **live, reactive replanning** design — a running simulation that detected events and triggered fresh solver calls mid-flight. That design is not included in this repo, because it was genuinely unreliable: the same class of failure (a failed solve rolling back state without changing the vehicle's real position, causing the identical scenario to be retried indefinitely) appeared at four independent trigger points before it became clear the *architecture*, not any single bug, was the problem.
+I originally built this as a live simulation — a mission loop that detected events (a target found, a threat spotted) and triggered a fresh solve mid-flight in response. That approach kept hitting the same failure pattern in different places: a failed solve would roll back a decision, but the aircraft's actual position never changed, so the exact same doomed solve would get attempted again on the very next tick. I found and patched this four separate times at four different trigger points before I realized the live-replanning design itself was the problem, not any one bug.
 
-The fix was to remove the reactive loop entirely: solve the whole mission once, up front, then simply replay the result. This is a real, general lesson about live-decision systems built on slow, sometimes-infeasible solvers — worth understanding even outside this specific project. The full debugging account is in [`../docs/lessons_learned.md`](../docs/lessons_learned.md).
+The fix was to stop making decisions live — solve the whole mission once, up front, then just play back the result. If nothing gets decided during simulation, that whole class of bug can't happen. The full account of getting there is in [`../docs/lessons_learned.md`](../docs/lessons_learned.md).
 
-## Known limitations (stated honestly)
+## Known limitations
 
-- **`solve_swarm_independent_time` does not enforce real-time separation** between vehicles, since they no longer share a common time axis. This is a fair tradeoff specifically because the vehicles in this mission only share physical space briefly at launch (excluded from any distance check) before diverging to different areas — it would not be a safe assumption in a mission where vehicles' paths could re-converge.
-- **The formation-energy wake model is not active in the main joint solve** — combining it with the three-vehicle joint solve produced unexplained total failures during development. It is instead validated in an isolated, smaller 2-vehicle calculation using the same real physics, reported alongside the main mission but computed separately. This is a known, stated simplification, not a hidden one.
-- **Post-mission loiter is a smoothed visual approximation**, not a re-optimized rendezvous — a vehicle that finishes early circles near its final point rather than actually timing its approach to arrive alongside another vehicle.
+- `solve_swarm_independent_time` doesn't enforce real-time separation between vehicles, since once each vehicle has its own flight duration, "at the same instant" stops being well-defined across them. This works for this mission specifically because the vehicles only share space briefly at launch (which I exclude from the distance check) before heading to different areas — it wouldn't be safe to assume in a mission where paths could cross again later.
+- The formation-energy model isn't active in the main three-vehicle solve — combining it with the joint solve caused solves to fail for reasons I didn't fully track down given the time I had. Instead, I validate the same real physics in a smaller, separate two-vehicle calculation and report it alongside the main mission.
+- The loiter behavior after a vehicle finishes its own leg early is a smoothed visual approximation, not a fully re-optimized rendezvous with the other aircraft.
