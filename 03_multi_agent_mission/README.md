@@ -4,7 +4,7 @@ Three fixed-wing aircraft — one lead and two "hunters" — launch together in 
 
 ## What's in here
 
-`mission.py`, `swarm_optimizer.py`, and `moving_obstacles.py` are plain Python + CasADi - no ROS needed. Everything is bundled into one real, installable package: `multi_agent_mission/`.
+`mission.py`, `swarm_optimizer.py`, and `moving_obstacles.py` are plain Python + CasADi - no ROS needed. Everything is bundled into one installable package: `multi_agent_mission/`.
 
 | File / Node | Purpose | Needs ROS 2? |
 |---|---|---|
@@ -26,7 +26,7 @@ Or run this alongside the other tracks' standalone pieces at once from the repo 
 
 ## Running the ROS 2 demo
 
-This doesn't connect to a live vehicle, so it only needs **ROS 2 (Jazzy)** - no PX4 or Gazebo. It does depend on the `fixed_wing_autonomy` package from Track 2 (for `AircraftParameters`), so build both in the same workspace:
+This doesn't connect to a live vehicle so it only needs **ROS 2 (Jazzy)** - no PX4 or Gazebo. It does depend on the `fixed_wing_autonomy` package from Track 2 (for `AircraftParameters`), so build both in the same workspace:
 
 ```bash
 cd ~/your_ros2_workspace/src
