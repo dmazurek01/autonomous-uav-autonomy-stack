@@ -1,0 +1,40 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Obstacles
+      Topic:
+        Value: /viz/opt_obstacles
+      Enabled: true
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Gates
+      Topic:
+        Value: /viz/opt_gates
+      Enabled: true
+    - Class: rviz_default_plugins/MarkerArray
+      Name: ColoredPath
+      Topic:
+        Value: /viz/opt_path_colored
+      Enabled: true
+    - Class: rviz_default_plugins/MarkerArray
+      Name: SpeedLabels
+      Topic:
+        Value: /viz/opt_speed_labels
+      Enabled: true
+  Global Options:
+    Fixed Frame: map
+    Background Color: 48; 48; 48
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 200
+      Focal Point:
+        X: 50
+        Y: 60
+        Z: 0

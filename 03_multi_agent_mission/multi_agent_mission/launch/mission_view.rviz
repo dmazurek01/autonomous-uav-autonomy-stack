@@ -1,0 +1,45 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/MarkerArray
+      Name: LeadRoute
+      Topic:
+        Value: /viz/mission_lead_route
+      Enabled: true
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Waypoints
+      Topic:
+        Value: /viz/mission_waypoints
+      Enabled: true
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Trails
+      Topic:
+        Value: /viz/mission_trails
+      Enabled: true
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Aircraft
+      Topic:
+        Value: /viz/mission_aircraft
+      Enabled: true
+    - Class: rviz_default_plugins/MarkerArray
+      Name: HUD
+      Topic:
+        Value: /viz/mission_hud
+      Enabled: true
+  Global Options:
+    Fixed Frame: map
+    Background Color: 48; 48; 48
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 400
+      Focal Point:
+        X: 50
+        Y: 0
+        Z: 0

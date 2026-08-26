@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>fixed_wing_autonomy</name>
+  <version>1.0.0</version>
+  <description>Fixed-wing autonomy: Dubins paths, kinodynamic planning, time-optimal trajectory optimization</description>
+  <maintainer email="dmazure@purdue.edu">Dominic Mazurek</maintainer>
+  <license>MIT</license>
+
+  <depend>rclpy</depend>
+  <depend>nav_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>visualization_msgs</depend>
+  <depend>std_msgs</depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

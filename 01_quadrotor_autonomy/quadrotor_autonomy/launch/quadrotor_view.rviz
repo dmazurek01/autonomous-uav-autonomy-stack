@@ -1,0 +1,35 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Obstacles
+      Topic:
+        Value: /viz/obstacle_markers
+      Enabled: true
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Gates
+      Topic:
+        Value: /viz/gate_markers
+      Enabled: true
+    - Class: rviz_default_plugins/Path
+      Name: PlannedPath
+      Topic:
+        Value: /viz/rrt_final_path
+      Enabled: true
+  Global Options:
+    Fixed Frame: map
+    Background Color: 48; 48; 48
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 30
+      Focal Point:
+        X: 5
+        Y: 8
+        Z: -5
