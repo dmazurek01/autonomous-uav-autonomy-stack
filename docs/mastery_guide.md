@@ -1,6 +1,6 @@
 # Autonomous UAV Autonomy Stack — Complete Project Mastery Guide
 
-> **Update note**: Part 12 below describes an earlier, *reactive* live-replanning mission architecture. That design was later replaced by a one-shot, two-phase architecture (solve the whole mission once, then replay it) after the reactive design repeatedly hit the same livelock failure pattern at multiple independent trigger points. Part 12 is kept below as an accurate record of that real debugging process — see [`lessons_learned.md`](lessons_learned.md) and [`../03_multi_agent_capstone/README.md`](../03_multi_agent_capstone/README.md) for the current, working architecture and the full account of why it changed.
+> **Update note**: Part 12 below describes an earlier, *reactive* live-replanning mission architecture. That design was later replaced by a one-shot, two-phase architecture (solve the whole mission once, then replay it) after the reactive design repeatedly hit the same livelock failure pattern at multiple independent trigger points. Part 12 is kept below as an accurate record of that real debugging process — see [`lessons_learned.md`](lessons_learned.md) and [`../03_multi_agent_mission/README.md`](../03_multi_agent_mission/README.md) for the current, working architecture and the full account of why it changed.
 
 
 This document is written so you can study it, internalize it, and explain every piece of this project in your own words — to a professor, an interviewer, or an engineer you're networking with. It covers the full arc: from a blank WSL terminal to a multi-vehicle formation flight system with real aerodynamics, moving-threat avoidance, and a fuel-aware mission architecture.
@@ -90,7 +90,7 @@ You switched PX4's `OffboardControlMode` to `acceleration = True` and published 
 
 **Dubins-RRT\*** fused the two: every tree edge is measured by *real Dubins path length*, not Euclidean distance, so the tree genuinely respects the turning-radius constraint from the first candidate connection onward.
 
-**Kinodynamic RRT** went further: real point-mass aircraft dynamics, state `[x,y,z,θ,v]`, with a discrete menu of control primitives (bank, climb, accel) forward-simulated via RK4. **Important honest distinction:** this is RRT with primitive sampling, *not* true RRT\* — exact rewiring needs a closed-form two-point boundary-value solution, which this dynamics model doesn't have (unlike Dubins). Being precise about this distinction is itself a sign of real understanding.
+**Kinodynamic RRT** went further: real point-mass aircraft dynamics, state `[x,y,z,θ,v]`, with a discrete menu of control primitives (bank, climb, accel) forward-simulated via RK4. **An important distinction:** this is RRT with primitive sampling, *not* true RRT\* — exact rewiring needs a closed-form two-point boundary-value solution, which this dynamics model doesn't have (unlike Dubins). Being precise about this distinction is itself a sign of real understanding.
 
 ---
 
@@ -138,7 +138,7 @@ Total flight time `T` is itself a **free decision variable** — the solver pick
 
 ## Part 8 — Non-Blocking Dynamic Replanning
 
-A naive replanning loop *blocks* the whole node for however long a solve takes (often tens of seconds) — nothing else can update, including the aircraft's simulated position. The fix: run solves on a **background thread**, with results handed back through a thread-safe queue and processed only on the main thread (which owns all ROS publishing). This is the honest, real architecture for "replan while still flying the current plan" — the same pattern real onboard flight computers use.
+A naive replanning loop *blocks* the whole node for however long a solve takes (often tens of seconds) — nothing else can update, including the aircraft's simulated position. The fix: run solves on a **background thread**, with results handed back through a thread-safe queue and processed only on the main thread (which owns all ROS publishing). This is the real architecture for "replan while still flying the current plan" — the same pattern real onboard flight computers use.
 
 **A subtle bug worth remembering:** the very first solve (no prior plan) must be treated differently from a genuine replan when computing how much of a new plan's duration has already "elapsed" — conflating the two caused a plan to be marked 100% complete the instant it was accepted, because the solve time itself got mistaken for flight time.
 
@@ -159,9 +159,9 @@ Extending the single-vehicle solver to N vehicles solved **simultaneously** requ
 
 ## Part 10 — Real Energy-Based Formation Flight
 
-Your first attempt used an artificial "position bonus" rewarding a follower for sitting near a leader — and you correctly identified this was physically dishonest: nothing in the model connected position to any real cost, so the reward was fighting pure time-minimization for no physical reason.
+Your first attempt used an artificial "position bonus" rewarding a follower for sitting near a leader — and you correctly identified this was physically ungrounded: nothing in the model connected position to any real cost, so the reward was fighting pure time-minimization for no physical reason.
 
-**The honest fix:** compute genuine instantaneous power and integrate it into the objective.
+**The fix:** compute genuine instantaneous power and integrate it into the objective.
 ```
 Power_aero = Drag · v = 0.5·ρ·v³·S·C_D
 Power_grav = m·g·ḣ                    (ḣ = rate of altitude gain)
@@ -216,6 +216,6 @@ Running the full mission dozens of times with different random threat placements
 
 ---
 
-## The Honest, Recurring Meta-Lesson
+## The Recurring Meta-Lesson
 
 Across every phase of this project, the same debugging pattern kept proving correct: **when something breaks, get real evidence before changing anything** — isolate the failing case standalone, print the solver's actual last-attempted values, distinguish between genuinely different failure types (`Infeasible` vs. `Maximum_Iterations_Exceeded`), and verify a fix actually landed in the file (and the *built* copy, not just the source) before declaring it fixed. Several real bugs in this project were caused by exactly that last thing — an edit that looked correct but silently failed to save, or a stale build artifact. That discipline — verify before you trust, and get evidence before you theorize — is itself one of the most transferable skills this project built, independent of any specific algorithm.

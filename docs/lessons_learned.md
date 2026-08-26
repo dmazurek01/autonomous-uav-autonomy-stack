@@ -1,6 +1,6 @@
 # Lessons Learned — The Multi-Agent Debugging Journey
 
-This is an honest account of the real engineering process behind the multi-agent capstone, kept because the debugging process is at least as instructive as the final result — and because a project that only shows the polished end state hides the actual skill involved in getting there.
+This is an account of the real engineering process behind the multi-agent mission, kept because the debugging process is at least as instructive as the final result — and because a project that only shows the polished end state hides the actual skill involved in getting there.
 
 ## 1. The livelock: reactive replanning's fatal flaw
 
@@ -26,11 +26,11 @@ Requiring two vehicles to be at the *exact same coordinate* at the *same shared 
 
 **The fix, now a standing design rule enforced by a regression test** (see `test_mission_mocked.py`): every waypoint and every launch position must be distinct across vehicles, with real margin beyond the minimum separation distance.
 
-## 4. An unexplained joint-solve failure, and the honest choice under time pressure
+## 4. An unexplained joint-solve failure, and a choice under time pressure
 
 Combining the formation-flight energy objective (`formation_pairs`) with the three-vehicle joint solve produced total failure regardless of the energy weight used — including at `w_energy=0.0`, which ruled out the objective itself as the cause. The pairing machinery's extra symbolic expressions were the likely culprit, but root-causing it fully would have taken more time than was available.
 
-**The decision, stated honestly rather than hidden**: drop the formation-pairing machinery from the main joint solve, and validate the same real energy physics in a smaller, isolated 2-vehicle calculation instead — reported alongside the main mission, computed separately, and explicitly documented as a known simplification. A partially-understood optimization left in the critical path is worse than a fully-understood one moved out of it.
+**The decision:** drop the formation-pairing machinery from the main joint solve, and validate the same real energy physics in a smaller, isolated 2-vehicle calculation instead — reported alongside the main mission, computed separately, and explicitly documented as a known simplification. A partially-understood optimization left in the critical path is worse than a fully-understood one moved out of it.
 
 ## The general, transferable lesson
 
