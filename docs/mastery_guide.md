@@ -110,21 +110,21 @@ D = 0.5·ρ·v²·S·C_D
 C_D = C_D0 + C_Di,   C_Di = C_L² / (π·e·AR)
 ```
 
-**The genuinely important physical insight:** in a banked turn, lift must overcome weight *and* provide centripetal force: `L = W/cos(bank)`. This raises the required `C_L`, and if it exceeds `C_Lmax`, the aircraft **stalls** — a real phenomenon called *accelerated stall*. You derived the minimum safe speed at any bank angle directly from this and used it as a hard planner constraint — not an arbitrary speed floor, but one derived from the actual lift equation.
+**The genuinely important physical insight:** in a banked turn, lift must overcome weight *and* provide centripetal force: `L = W/cos(bank)`. This raises the required `C_L`, and if it exceeds `C_Lmax`, the aircraft **stalls** — a real phenomenon called *accelerated stall*. I derived the minimum safe speed at any bank angle directly from this and used it as a hard planner constraint — not an arbitrary speed floor, but one derived from the actual lift equation.
 
-**A second key finding:** induced drag scales with `1/v⁴` (since `C_L ∝ 1/v²` and `C_Di ∝ C_L²`). At cruise speed, `C_Di` was only ~5% of total drag for your airframe; near stall speed, it rose to ~40-50%. This is *why* formation-flight energy savings only became measurable at lower speeds and longer distances — you derived and then experimentally confirmed a real aerodynamic relationship, not just tuned a number until it looked right.
+**A second key finding:** induced drag scales with `1/v⁴` (since `C_L ∝ 1/v²` and `C_Di ∝ C_L²`). At cruise speed, `C_Di` was only ~5% of total drag for the airframe; near stall speed, it rose to ~40-50%. This is *why* formation-flight energy savings only became measurable at lower speeds and longer distances — I derived and then experimentally confirmed a real aerodynamic relationship.
 
 ---
 
 ## Part 7 — Time-Optimal Trajectory Optimization (Direct Collocation)
 
-This is the technique that separates your project from the earlier RRT-based planners: instead of *searching* for a feasible path, it **formulates the entire flight as one nonlinear program** and asks a real solver (IPOPT, via CasADi) to find the values that minimize time while satisfying every constraint simultaneously.
+This is the technique that separates my project from the earlier RRT-based planners: instead of *searching* for a feasible path, it **formulates the entire flight as one nonlinear program** and asks a real solver (IPOPT, via CasADi) to find the values that minimize time while satisfying every constraint simultaneously.
 
 **Direct collocation**: state and control variables at every discrete time node, connected by RK4-integrated dynamics constraints:
 ```
 X[k+1] = X[k] + (dt/6)(k1 + 2k2 + 2k3 + k4)     — standard RK4
 ```
-Total flight time `T` is itself a **free decision variable** — the solver picks it, not you. Minimizing `T` directly, with real bank/climb/stall/obstacle constraints, produced genuinely time-optimal behavior: the solver independently discovered it should accelerate to max speed and hold it — something none of your earlier search-based planners ever did, because none of them were actually optimizing anything, only finding *a* valid path.
+Total flight time `T` is itself a **free decision variable** — the solver picks it. Minimizing `T` directly, with real bank/climb/stall/obstacle constraints, produced genuinely time-optimal behavior: the solver independently discovered it should accelerate to max speed and hold it — something none of my earlier search-based planners ever did, because none of them were actually optimizing anything, only finding *a* valid path.
 
 **The debugging journey here is worth being able to narrate precisely**, because it's a real lesson in numerical optimization:
 1. **Obstacle-clearance ruled out** as a cause of one persistent failure (measured 15-70m of real clearance).
@@ -132,13 +132,13 @@ Total flight time `T` is itself a **free decision variable** — the solver pick
 3. **Dynamically-inconsistent initial guess** — a straight-line position guess paired with a separately-interpolated heading contradicts the real dynamics for large turns, which can trap a gradient-based solver in a bad region. Fixed by *forward-simulating* a physically consistent guess instead.
 4. **Multi-start with automatic splitting** — since IPOPT is a *local* solver, one bad initial guess fails the same way every time. Trying several qualitatively different guesses (forcing the turn "the long way," varying speed targets) and automatically splitting a hard segment at a midpoint if all guesses fail gave the system genuine self-recovery instead of a hard stop.
 
-**The critical, non-obvious distinction you learned to check:** `Maximum_Iterations_Exceeded` and `Infeasible_Problem_Detected` are *not* the same failure. The former usually means the solver has a near-converged, physically reasonable answer sitting in its last iterate — just not confirmed-optimal — and accepting that iterate (never for genuine infeasibility) is standard, legitimate practice, not cutting corners.
+**The critical, non-obvious distinction I learned to check:** `Maximum_Iterations_Exceeded` and `Infeasible_Problem_Detected` are *not* the same failure. The former usually means the solver has a near-converged, physically reasonable answer sitting in its last iterate — just not confirmed-optimal — and accepting that iterate (never for genuine infeasibility) is standard and not cutting corners.
 
 ---
 
 ## Part 8 — Non-Blocking Dynamic Replanning
 
-A naive replanning loop *blocks* the whole node for however long a solve takes (often tens of seconds) — nothing else can update, including the aircraft's simulated position. The fix: run solves on a **background thread**, with results handed back through a thread-safe queue and processed only on the main thread (which owns all ROS publishing). This is the real architecture for "replan while still flying the current plan" — the same pattern real onboard flight computers use.
+A naive replanning loop *blocks* the whole node for however long a solve takes (often tens of seconds) — nothing else can update, including the aircraft's simulated position. The fix: run solves on a **background thread**, with results handed back through a thread-safe queue and processed only on the main thread (which owns all ROS publishing). This is the architecture for "replan while still flying the current plan".
 
 **A subtle bug worth remembering:** the very first solve (no prior plan) must be treated differently from a genuine replan when computing how much of a new plan's duration has already "elapsed" — conflating the two caused a plan to be marked 100% complete the instant it was accepted, because the solve time itself got mistaken for flight time.
 
@@ -153,13 +153,13 @@ Extending the single-vehicle solver to N vehicles solved **simultaneously** requ
 
 **A recurring, important bug class you diagnosed multiple times**: constraining separation at node `k=0` — each vehicle's *actual current position*, already fixed by reality — can make a problem literally impossible if two real aircraft happen to already be closer than the minimum at the instant a new solve begins. The fix is philosophical as much as technical: **separation should only govern the future the solver actually controls**, so the constraint loop must start at `k=1`, never `k=0`.
 
-**Task assignment**: which aircraft goes to which mission was solved with the **Hungarian algorithm** (`scipy.optimize.linear_sum_assignment`) — a real, classical combinatorial-optimization tool, minimizing total estimated mission time across all pairings at once.
+**Task assignment**: which aircraft goes to which mission was solved with the **Hungarian algorithm** (`scipy.optimize.linear_sum_assignment`) — a classical combinatorial-optimization tool, minimizing total estimated mission time across all pairings at once.
 
 ---
 
 ## Part 10 — Real Energy-Based Formation Flight
 
-Your first attempt used an artificial "position bonus" rewarding a follower for sitting near a leader — and you correctly identified this was physically ungrounded: nothing in the model connected position to any real cost, so the reward was fighting pure time-minimization for no physical reason.
+My first attempt used an artificial "position bonus" rewarding a follower for sitting near a leader which I identified as physically ungrounded: nothing in the model connected position to any real cost, so the reward was fighting pure time-minimization for no physical reason.
 
 **The fix:** compute genuine instantaneous power and integrate it into the objective.
 ```
@@ -204,18 +204,18 @@ This combines a moving threat *and* a free final time simultaneously — a step 
 
 **Mission phases** (`INGRESS → SEARCH → EGRESS`) replaced a vague, ad-hoc "far corridor point" recomputed differently every replan with a **persistent, well-defined goal** at every point in the mission — the formation's target is always exactly one of: the search area entry point, the current lawnmower sweep waypoint, or the fixed home base.
 
-**Active search pattern**: a real lawnmower sweep (`generate_search_pattern`) over a defined rectangular area — genuine active coverage instead of a straight line hoping to pass near hidden targets.
+**Active search pattern**: a real lawnmower sweep (`generate_search_pattern`) over a defined rectangular area having active coverage instead of a straight line hoping to pass near hidden targets.
 
-**A critical, subtle bug and its fix, worth being able to narrate precisely:** a failed replan attempt (common with hard multi-aircraft transitions) could leave an aircraft's *mode* changed (e.g., to `SOLO`) even though no valid trajectory backed that mode — meaning it kept flying an old, unrelated plan while "believing" it was doing something else, producing exactly the aimless "wandering" behavior you noticed. The fix: every state change within a simulation tick (mode flips, phase transitions, detection flags) is applied **tentatively**, collected as a list of rollback closures, and if the resulting replan fails, every change from that tick is fully undone before the next tick retries — a real "transactional state update" pattern, borrowed conceptually from how database transactions guarantee consistency.
+**A critical, subtle bug and its fix, worth being able to narrate precisely:** a failed replan attempt (common with hard multi-aircraft transitions) could leave an aircraft's *mode* changed (e.g., to `SOLO`) even though no valid trajectory backed that mode — meaning it kept flying an old, unrelated plan while "believing" it was doing something else, producing exactly the aimless "wandering" behavior noticed. The fix: every state change within a simulation tick (mode flips, phase transitions, detection flags) is applied **tentatively**, collected as a list of rollback closures, and if the resulting replan fails, every change from that tick is fully undone before the next tick retries — a real "transactional state update" pattern, borrowed conceptually from how database transactions guarantee consistency.
 
 ---
 
 ## Part 13 — Validation: Monte Carlo and A/B Testing
 
-Running the full mission dozens of times with different random threat placements (`Monte Carlo`) and reporting hard statistics — success rate, mission-time distribution, and critically, the **minimum separation ever observed across every run** — turns "it worked once" into "it's been tested." Finding minimum separation consistently *above* the required threshold across many runs is direct, quantified proof the safety constraint held with real margin, not just barely.
+Running the full mission dozens of times with different random threat placements (`Monte Carlo`) and reporting hard statistics — success rate, mission-time distribution, and critically, the **minimum separation ever observed across every run** — turned "it worked once" into "it's been tested." Finding minimum separation consistently *above* the required threshold across many runs is quantified proof the safety constraint held with real margin.
 
 ---
 
 ## The Recurring Meta-Lesson
 
-Across every phase of this project, the same debugging pattern kept proving correct: **when something breaks, get real evidence before changing anything** — isolate the failing case standalone, print the solver's actual last-attempted values, distinguish between genuinely different failure types (`Infeasible` vs. `Maximum_Iterations_Exceeded`), and verify a fix actually landed in the file (and the *built* copy, not just the source) before declaring it fixed. Several real bugs in this project were caused by exactly that last thing — an edit that looked correct but silently failed to save, or a stale build artifact. That discipline — verify before you trust, and get evidence before you theorize — is itself one of the most transferable skills this project built, independent of any specific algorithm.
+Across every phase of this project, the same debugging pattern kept proving correct: **when something breaks, get real evidence before changing anything** — isolate the failing case standalone, print the solver's actual last-attempted values, distinguish between genuinely different failure types (`Infeasible` vs. `Maximum_Iterations_Exceeded`), and verify a fix actually landed in the file (and the *built* copy, not just the source) before declaring it fixed. Several real bugs in this project were caused by exactly that last thing — an edit that looked correct but silently failed to save, or a stale build artifact. That discipline — verify before you trust, and get evidence before theorizing — is itself one of the most transferable skills this project built, independent of any specific algorithm.
