@@ -21,7 +21,7 @@ document for the full account):
       Used for legs where vehicles genuinely diverge to different
       destinations and real-time collision risk is negligible.
 
-In the multi-agent mission (see mission.py), both are used together: a short
+In the capstone mission (see mission.py), both are used together: a short
 initial formation-flying leg uses solve_swarm() (vehicles are close
 together and share a comparable, short duration - the shared-time
 approach is appropriate and lets us apply the real formation-energy
