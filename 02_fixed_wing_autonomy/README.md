@@ -1,10 +1,10 @@
 # Track 2 — Fixed-Wing Autonomy
 
-A fixed-wing aircraft can't hover, has to stay above a minimum airspeed, and can only turn as tightly as its physics allow. That's a genuinely different planning problem from the quadrotor in Track 1, so I approached it with different tools.
+A fixed-wing aircraft can't hover, has to stay above a minimum airspeed, and can only turn as tightly as its physics allow. That's a different planning problem from the quadrotor in Track 1, so I approached it with different tools.
 
 ## What's in here
 
-`dubins_path.py`, `aircraft_dynamics.py`, and `trajectory_optimizer.py` are plain Python + CasADi - no ROS needed to run or read them, and each has a runnable self-test at the bottom. The rest are ROS 2 nodes, all bundled into one real, installable package: `fixed_wing_autonomy/`.
+`dubins_path.py`, `aircraft_dynamics.py`, and `trajectory_optimizer.py` are plain Python + CasADi with no ROS needed to run or read them and each having a runnable self-test at the bottom. The rest are ROS 2 nodes all bundled into one installable package: `fixed_wing_autonomy/`.
 
 | File / Node | What I built | Needs ROS 2? |
 |---|---|---|
@@ -43,10 +43,10 @@ That launch file brings up RViz already configured, alongside the trajectory opt
 
 ## A distinction I try to be precise about
 
-**Dubins-RRT\* is real RRT\*** — there's a closed-form exact solution for connecting any two poses, so true optimal rewiring works. **Kinodynamic RRT is not RRT\*** — true optimal rewiring needs solving a two-point boundary value problem that doesn't have a closed form for this richer dynamics model (variable speed, bank, and climb all together). This is a standard tradeoff in motion planning, and I'd rather state it clearly than imply the kinodynamic planner does something it doesn't.
+**Dubins-RRT\* is real RRT\*** — there's a closed-form exact solution for connecting any two poses, so true optimal rewiring works. **Kinodynamic RRT is not RRT\*** — true optimal rewiring needs solving a two-point boundary value problem that doesn't have a closed form for this richer dynamics model (variable speed, bank, and climb all together). This is a standard tradeoff in motion planning, and I'd rather state it than imply the kinodynamic planner does something it doesn't.
 
 ## The trajectory optimizer: how I actually got it working
 
 The module docstring in `trajectory_optimizer.py` walks through a debugging process I went through: a multi-gate course kept failing on one specific segment that needed a big heading change combined with a climb. I ruled out a few things first — obstacles (checked, plenty of clearance), an assumed heading at the previous gate (checked, the solver's real arrival heading was way off from what I'd guessed), and just splitting the waypoint in half (didn't actually make the turn any easier).
 
-What was actually going on: my initial guess for the solver interpolated position in a straight line, but interpolated heading separately — which is a fine approximation for a small turn, but badly inconsistent with the real dynamics for a large one, since position and heading are linked (`ẋ = v·cos(θ)`). Once I fixed the guess to forward-simulate a single physically consistent path instead, the exact course that used to fail solved cleanly, every time, with zero automatic splits needed.
+What was actually going on: my initial guess for the solver interpolated position in a straight line, but interpolated heading separately — which is a fine approximation for a small turn, but badly inconsistent with the real dynamics for a large one, since position and heading are linked (`ẋ = v·cos(θ)`). Once I fixed the guess to forward-simulate a single physically consistent path instead the exact course that used to fail solved cleanly every time with zero automatic splits needed.
