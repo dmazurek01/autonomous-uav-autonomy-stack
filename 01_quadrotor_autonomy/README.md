@@ -1,6 +1,6 @@
 # Track 1 — Quadrotor Autonomy
 
-I started with the quadrotor because it's holonomic — it can hover and move in any direction — which made it a simpler place to focus on state estimation and control theory before dealing with the extra kinematic constraints of a fixed-wing aircraft (that's Track 2).
+I started with the quadrotor because it's holonomic which made it a simpler place to focus on state estimation and control theory before dealing with the extra kinematic constraints of a fixed-wing aircraft (Track 2).
 
 ## What's in here
 
@@ -65,4 +65,4 @@ When I compared the EKF against my simpler linear Kalman Filter, I found somethi
 
 ## A note on the LQR controller
 
-"Replacing PX4's controller" can mean two very different things. Fully replacing it — computing raw motor thrust and skipping PX4's attitude/rate controllers — means modeling complete 6-DOF rigid-body dynamics and motor mixing, which is its own multi-week project. What I actually built is an outer-loop replacement: I compute the position/velocity control decision myself, and PX4's inner-loop attitude/rate controllers still handle the physical actuation. This is the standard way outer-loop autonomy work is actually done — PX4's offboard mode with acceleration setpoints exists specifically for this.
+"Replacing PX4's controller" can mean two very different things. Fully replacing it — computing raw motor thrust and skipping PX4's attitude/rate controllers — means modeling complete 6-DOF rigid-body dynamics and motor mixing, which is its own large project. What I actually built is an outer-loop replacement: I compute the position/velocity control decision myself, and PX4's inner-loop attitude/rate controllers still handle the physical actuation. PX4's offboard mode with acceleration setpoints exists specifically for this.
