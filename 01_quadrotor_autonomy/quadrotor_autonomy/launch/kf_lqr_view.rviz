@@ -1,0 +1,45 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/MarkerArray
+      Name: WaypointMarkers
+      Topic:
+        Value: /viz/waypoint_markers
+      Enabled: true
+    - Class: rviz_default_plugins/Path
+      Name: LQRFlownPath
+      Topic:
+        Value: /viz/lqr_flown_path
+      Enabled: true
+    - Class: rviz_default_plugins/Path
+      Name: TruePath
+      Topic:
+        Value: /viz/true_path
+      Enabled: true
+    - Class: rviz_default_plugins/Path
+      Name: NoisyPath
+      Topic:
+        Value: /viz/noisy_path
+      Enabled: true
+    - Class: rviz_default_plugins/Path
+      Name: KFEstimatePath
+      Topic:
+        Value: /viz/kf_estimate_path
+      Enabled: true
+  Global Options:
+    Fixed Frame: map
+    Background Color: 48; 48; 48
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 20
+      Focal Point:
+        X: 2
+        Y: 2
+        Z: -5

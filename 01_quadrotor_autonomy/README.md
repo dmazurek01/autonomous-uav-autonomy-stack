@@ -29,11 +29,29 @@ source install/setup.bash
 
 ## Running it
 
-The most complete visual demo (RRT\* with gates) has a one-command launch that brings up RViz already configured:
+Two one-command demos, each bringing up RViz already configured:
 
+**RRT\* with gates** — needs nothing but ROS 2, no PX4 required (pure planning, no live vehicle):
 ```bash
 ros2 launch quadrotor_autonomy quadrotor_demo.launch.py
 ```
+
+**Real flight with LQR control + Kalman Filter validation** — this is the actual proof of the control-theory and estimation work: a real simulated quadrotor flies a waypoint mission using the LQR controller I derived (not PX4's built-in position controller), while the Kalman Filter node validates state estimation against synthetically-noised data in real time.
+
+This one genuinely needs the full PX4 stack running *before* the ROS 2 launch, since these nodes command a live simulated vehicle — the `ros2 launch` step can't start this part for you:
+
+1. **micro-XRCE-DDS-Agent** — the bridge between PX4's internal state and ROS 2 topics:
+   ```bash
+   MicroXRCEAgent udp4 -p 8888
+   ```
+2. **PX4 SITL** — same command you'd use for any other PX4 simulation on your setup (e.g. `make px4_sitl gz_x500` from your PX4-Autopilot directory).
+3. **QGroundControl** — PX4 requires at least one confirmed ground-control-station heartbeat before it will arm, even for a fully autonomous flight. Have it open and connected.
+
+Once all three are up and connected to each other, then run:
+```bash
+ros2 launch quadrotor_autonomy kf_lqr_flight_demo.launch.py
+```
+RViz will show four paths at once: the true flight path, the synthetically-noised measurement, the Kalman Filter's estimate, and the actual LQR-controlled flown path — the estimate should visibly track closer to the true path than the noisy measurement does.
 
 For any other node individually:
 
